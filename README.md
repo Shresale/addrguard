@@ -172,6 +172,10 @@ History is only read; addrguard never signs or sends anything.
 - Fake-token detection compares symbols within the wallet's own history; it does not use a global token registry.
 - The scan reads the most recent pages of history (configurable with `maxPages`).
 
+## Releases
+
+Releases are automated. Bump `version` in `package.json`, push a matching tag such as `v0.2.0`, and the [Release workflow](.github/workflows/release.yml) builds, tests, attaches the package to a GitHub release and publishes it to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance. No npm token is stored anywhere.
+
 ## Contributing
 
 Issues and pull requests are welcome, especially real-world poisoning patterns that slip through (please share transaction hashes) and new history providers.

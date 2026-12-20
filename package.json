@@ -62,5 +62,8 @@
   "homepage": "https://github.com/Shresale/addrguard#readme",
   "bugs": {
     "url": "https://github.com/Shresale/addrguard/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
