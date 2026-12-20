@@ -174,7 +174,7 @@ History is only read; addrguard never signs or sends anything.
 
 ## Releases
 
-Releases are automated. Bump `version` in `package.json`, push a matching tag such as `v0.2.0`, and the [Release workflow](.github/workflows/release.yml) builds, tests, attaches the package to a GitHub release and publishes it to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance. No npm token is stored anywhere.
+Releases are automated. Bump `version` in `package.json` and push to `main`; the [Release workflow](.github/workflows/release.yml) builds, tests, attaches the package to a GitHub release and publishes it to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance. No npm token is stored anywhere.
 
 ## Contributing
 

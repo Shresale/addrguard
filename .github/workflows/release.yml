@@ -1,15 +1,19 @@
 name: Release
 
-# Push a tag like v0.2.0 (matching package.json) to build, test, attach the
-# package to a GitHub release and publish it to npm through trusted publishing.
+# Bump "version" in package.json and push to main. This workflow then builds,
+# tests, creates the GitHub release (and tag) with the package attached, and
+# publishes to npm through trusted publishing (OIDC). No npm token is stored.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
 
 permissions:
-  contents: write # create the GitHub release
-  id-token: write # npm trusted publishing (OIDC), no npm token needed
+  contents: write # create the tag and GitHub release
+  id-token: write # npm trusted publishing
+
+concurrency: release
 
 jobs:
   release:
@@ -25,35 +29,38 @@ jobs:
       - run: npm run build
       - run: npm test
 
-      - name: Check tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Read version
+        id: meta
         run: |
-          v="$(node -p "require('./package.json').version")"
-          test "v$v" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match package.json version $v"; exit 1; }
+          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Pack
         id: pack
         run: echo "file=$(npm pack --silent | tail -1)" >> "$GITHUB_OUTPUT"
 
       - name: GitHub release with the package attached
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.meta.outputs.version }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            && gh release upload "$GITHUB_REF_NAME" "${{ steps.pack.outputs.file }}" --clobber \
-            || gh release create "$GITHUB_REF_NAME" "${{ steps.pack.outputs.file }}" --generate-notes
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.pack.outputs.file }}" --clobber
+          else
+            gh release create "$TAG" "${{ steps.pack.outputs.file }}" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi
 
       - name: Publish to npm
+        env:
+          NAME: ${{ steps.meta.outputs.name }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          name="$(node -p "require('./package.json').name")"
-          version="$(node -p "require('./package.json').version")"
-          if ! npm view "$name" version >/dev/null 2>&1; then
-            echo "::warning::$name is not on npm yet. npm requires the owner to publish the first version by hand, then add this workflow as a Trusted Publisher."
+          if ! npm view "$NAME" version >/dev/null 2>&1; then
+            echo "::warning::$NAME is not on npm yet. npm requires the owner to publish the first version by hand, then add this workflow (release.yml) as a Trusted Publisher."
             exit 0
           fi
-          if npm view "$name@$version" version >/dev/null 2>&1; then
-            echo "$name@$version is already on npm."
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION is already on npm."
             exit 0
           fi
           npm publish "./${{ steps.pack.outputs.file }}" --access public
