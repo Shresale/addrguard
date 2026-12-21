@@ -127,7 +127,7 @@ The `addrguard-mcp` binary is a stdio MCP server with three read-only tools:
 **Claude Code**
 
 ```bash
-claude mcp add addrguard -- npx -y --package=addrguard addrguard-mcp
+claude mcp add addrguard -- npx -y addrguard mcp
 ```
 
 **Claude Desktop, Cursor and other clients**
@@ -137,7 +137,7 @@ claude mcp add addrguard -- npx -y --package=addrguard addrguard-mcp
   "mcpServers": {
     "addrguard": {
       "command": "npx",
-      "args": ["-y", "--package=addrguard", "addrguard-mcp"],
+      "args": ["-y", "addrguard", "mcp"],
       "env": { "BLOCKSCOUT_API_KEY": "optional", "TRONGRID_API_KEY": "optional" }
     }
   }

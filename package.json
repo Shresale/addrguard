@@ -1,6 +1,7 @@
 {
   "name": "addrguard",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "mcpName": "io.github.Shresale/addrguard",
   "description": "Catch crypto address poisoning before you send: lookalike detection, wallet history scan, fake tokens. Library, CLI and MCP server for AI agents.",
   "main": "./dist/index.js",
   "scripts": {

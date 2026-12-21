@@ -14,6 +14,7 @@ Usage:
                               [--wallet <your address> --chain <chain>] [--json]
   addrguard scan <wallet> --chain <chain> [--json]
   addrguard compare <address-a> <address-b> [--json]
+  addrguard mcp                 start the MCP server for AI agents (stdio)
 
 Options:
   --chain <name|id>     ${SUPPORTED_CHAINS.join(', ')}, or a numeric EVM chain id

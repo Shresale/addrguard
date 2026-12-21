@@ -3,6 +3,8 @@ name: Release
 # Bump "version" in package.json and push to main. This workflow then builds,
 # tests, creates the GitHub release (and tag) with the package attached, and
 # publishes to npm through trusted publishing (OIDC). No npm token is stored.
+# Then it publishes server.json to the official MCP Registry, also through
+# GitHub OIDC, so MCP directories that read the registry pick up the release.
 on:
   push:
     branches: [main]
@@ -11,7 +13,7 @@ on:
 
 permissions:
   contents: write # create the tag and GitHub release
-  id-token: write # npm trusted publishing
+  id-token: write # npm trusted publishing and MCP Registry login
 
 concurrency: release
 
@@ -64,3 +66,26 @@ jobs:
             exit 0
           fi
           npm publish "./${{ steps.pack.outputs.file }}" --access public
+
+      - name: Publish to the MCP Registry
+        if: hashFiles('server.json') != ''
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          SERVER=$(jq -r .name server.json)
+          ENCODED=$(jq -rn --arg n "$SERVER" '$n|@uri')
+          if curl -fsS -o /dev/null "https://registry.modelcontextprotocol.io/v0.1/servers/$ENCODED/versions/$VERSION"; then
+            echo "$SERVER $VERSION is already in the MCP Registry."
+            exit 0
+          fi
+          # Keep server.json in step with package.json.
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp && mv server.tmp server.json
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          # npm can take a minute to serve a version it just accepted.
+          for attempt in 1 2 3 4 5; do
+            ./mcp-publisher publish && exit 0
+            echo "Retrying in 30 seconds ($attempt/5)"
+            sleep 30
+          done
+          exit 1
