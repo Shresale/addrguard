@@ -66,7 +66,9 @@ jobs:
             echo "$NAME@$VERSION is already on npm."
             exit 0
           fi
-          npm publish "./${{ steps.pack.outputs.file }}" --access public
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then echo "::error::No GitHub OIDC token in this job (id-token: write missing?)"; fi
+          npm publish "./${{ steps.pack.outputs.file }}" --access public --loglevel verbose 2>&1 | grep -v -i "authorization" 
+          exit "${PIPESTATUS[0]}"
 
       - name: Publish to the MCP Registry
         if: hashFiles('server.json') != ''
